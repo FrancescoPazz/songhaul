@@ -1,10 +1,10 @@
 # Used by `flet build` to package the desktop and Android apps. The CLI only needs requirements.txt.
 [project]
 name = "songhaul"
-version = "1.0.1"  # keep in sync with songhaul/__init__.py
+version = "1.0.2"  # keep in sync with songhaul/__init__.py
 description = "Download playlists and songs from YouTube, YouTube Music and SoundCloud as MP3 or M4A"
 requires-python = ">=3.11"  # yt-dlp asks for it since 2026.10.26
-dependencies = ["flet==1.1.2", "yt-dlp>=2026.11.23"]
+dependencies = ["flet==1.1.2", "yt-dlp>=2026.12.6"]
 
 [tool.flet]
 org = "io.github.francescopazz"
@@ -19,19 +19,19 @@ exclude = ["downloads", "spike", "tests", "docs", "build", ".venv", "android", "
            "README.md", "README.it.md", "requirements.txt", "downloader.py"]
 
 [tool.flet.windows]
-dependencies = ["yt-dlp[default]>=2026.11.23", "imageio-ffmpeg", "pillow"]
+dependencies = ["yt-dlp[default]>=2026.12.6", "imageio-ffmpeg", "pillow"]
 
 [tool.flet.macos]
-dependencies = ["yt-dlp[default]>=2026.11.23", "imageio-ffmpeg", "pillow"]
+dependencies = ["yt-dlp[default]>=2026.12.6", "imageio-ffmpeg", "pillow"]
 
 [tool.flet.linux]
-dependencies = ["yt-dlp[default]>=2026.11.23", "imageio-ffmpeg", "pillow"]
+dependencies = ["yt-dlp[default]>=2026.12.6", "imageio-ffmpeg", "pillow"]
 
 [tool.flet.android]
 # Pure-Python parts of yt-dlp[default] (its native extras aren't needed for YouTube), plus QuickJS and the
 # ytmpd_android extension from android/wheels: build with PIP_FIND_LINKS pointing there. Keep yt-dlp-ejs at the
 # version yt-dlp pins.
-dependencies = ["yt-dlp-ejs==0.8.0", "mutagen", "certifi", "requests", "pillow", "ytmpd-qjs==0.18.0",
+dependencies = ["yt-dlp-ejs==0.9.0", "mutagen", "certifi", "requests", "pillow", "ytmpd-qjs==0.18.0",
                 "ytmpd-android==0.2.0"]
 legacy_packaging = true  # extracts libqjs.so to disk, the only place Android lets an app execute files from
 
