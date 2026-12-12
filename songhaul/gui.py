@@ -73,6 +73,17 @@ def duration_text(seconds):
         else f"{seconds // 60}:{seconds % 60:02d}"
 
 
+def muted(text, **kwargs):
+    """Secondary text: help, counts, paths."""
+    return ft.Text(text, color=ft.Colors.ON_SURFACE_VARIANT, **kwargs)
+
+
+def centered(*controls):
+    """An empty or waiting screen: the controls in the middle of the space left."""
+    return ft.Container(ft.Column(list(controls), horizontal_alignment=ft.CrossAxisAlignment.CENTER, tight=True),
+                        expand=True, alignment=ft.Alignment.CENTER)
+
+
 def open_folder(path):
     if sys.platform == "win32":
         os.startfile(path)
@@ -111,6 +122,7 @@ class App:
         self.wakelock = ft.Wakelock()
         self.connectivity = ft.Connectivity()
         self.share = self.keep_alive = None
+        self.service_on = False  # the foreground service is keeping a download alive (Android)
         if self.mobile:
             try:  # the ytmpd_android extension is only in the Android build (android/extension)
                 from ytmpd_android import KeepAlive, ShareReceiver
@@ -240,26 +252,21 @@ class App:
 
     def tracks_area(self):
         if self.loading:
-            return ft.Container(ft.Column([ft.ProgressRing(), ft.Text(self.t("loading"))],
-                                          horizontal_alignment=ft.CrossAxisAlignment.CENTER, tight=True),
-                                expand=True, alignment=ft.Alignment.CENTER)
+            return centered(ft.ProgressRing(), ft.Text(self.t("loading")))
         if not self.playlist:
-            return ft.Container(ft.Column([
+            return centered(
                 ft.Icon(ft.Icons.LIBRARY_MUSIC, size=56, color=ft.Colors.PRIMARY),
                 ft.Text(self.t("empty_title"), theme_style=ft.TextThemeStyle.TITLE_MEDIUM),
-                ft.Text(self.last_line or self.t("empty_body"), color=ft.Colors.ON_SURFACE_VARIANT,
-                        text_align=ft.TextAlign.CENTER),
-            ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, tight=True), expand=True,
-                alignment=ft.Alignment.CENTER)
+                muted(self.last_line or self.t("empty_body"), text_align=ft.TextAlign.CENTER),
+            )
 
         tracks = self.playlist["tracks"]
+        self.count = muted(self.count_line())
         header = ft.Row([
             ft.Column([
                 ft.Text(self.playlist["title"] or "", theme_style=ft.TextThemeStyle.TITLE_MEDIUM,
                         max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-                ft.Text(self.t("tracks_count_one" if len(tracks) == 1 else "tracks_count", n=len(tracks),
-                               selected=len(self.selected)),
-                        color=ft.Colors.ON_SURFACE_VARIANT),
+                self.count,
             ], spacing=2, expand=True),
             ft.TextButton(self.t("select_all"), on_click=lambda e: self.select(True), disabled=self.downloading),
             ft.TextButton(self.t("select_none"), on_click=lambda e: self.select(False), disabled=self.downloading),
@@ -271,6 +278,10 @@ class App:
             expand=True, border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT), border_radius=12,
         )], expand=True, spacing=8)
 
+    def count_line(self):
+        tracks = len(self.playlist["tracks"])
+        return self.t("tracks_count_one" if tracks == 1 else "tracks_count", n=tracks, selected=len(self.selected))
+
     def track_row(self, track):
         vid = track["id"]
         already = self.status.get(vid) == "already"
@@ -279,9 +290,9 @@ class App:
         return ft.Container(ft.Row([
             ft.Checkbox(value=vid in self.selected and not already, disabled=self.downloading or already,
                         on_change=lambda e, vid=vid: self.toggle(vid, e.control.value)),
-            ft.Text(f"{track['index']:03d}", font_family="Consolas", color=ft.Colors.ON_SURFACE_VARIANT),
+            muted(f"{track['index']:03d}", font_family="Consolas"),
             ft.Text(track["title"] or vid, expand=True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-            ft.Text(duration_text(track["duration"]), color=ft.Colors.ON_SURFACE_VARIANT),
+            muted(duration_text(track["duration"])),
             status,
         ]), padding=ft.Padding.symmetric(horizontal=8))
 
@@ -302,10 +313,11 @@ class App:
 
     def bottom_bar(self):
         fmt = self.settings["format"]
-        shown = str(self.output_dir()).removeprefix("/storage/emulated/0/")
+        out = str(self.output_dir())
         controls = [ft.Column([
-            ft.Text(self.t("saves_to"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-            ft.Text(f"M4A · {shown}", max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
+            muted(self.t("saves_to"), size=12),
+            ft.Text(f"M4A · {out.removeprefix('/storage/emulated/0/')}", max_lines=2,
+                    overflow=ft.TextOverflow.ELLIPSIS),
         ], spacing=0, expand=True)] if self.mobile else [
             ft.Dropdown(label=self.t("format"), value=fmt, width=210, disabled=self.downloading,
                         options=[ft.DropdownOption(key="mp3", text=self.t("format_mp3")),
@@ -316,9 +328,8 @@ class App:
                         options=[ft.DropdownOption(key=b, text=f"{b} kbps") for b in core.BITRATES],
                         on_select=lambda e: self.set_setting("bitrate", e.control.value)),
             ft.Column([
-                ft.Text(self.t("saves_to"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                ft.Text(str(self.output_dir()), max_lines=1, overflow=ft.TextOverflow.ELLIPSIS,
-                        tooltip=str(self.output_dir())),
+                muted(self.t("saves_to"), size=12),
+                ft.Text(out, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, tooltip=out),
             ], spacing=0, expand=True),
             ft.IconButton(ft.Icons.FOLDER_OPEN, tooltip=self.t("change_folder"), on_click=self.pick_folder,
                           disabled=self.downloading),
@@ -331,8 +342,7 @@ class App:
             controls.append(ft.FilledButton(self.t("download"), icon=ft.Icons.DOWNLOAD, on_click=self.start,
                                             disabled=not self.playlist or self.loading))
         self.progress_bar = ft.ProgressBar(value=0, visible=self.downloading)
-        self.progress_text = ft.Text(self.last_line, color=ft.Colors.ON_SURFACE_VARIANT,
-                                     max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
+        self.progress_text = muted(self.last_line, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
         return ft.Column([self.progress_bar, self.progress_text, ft.Row(controls)], spacing=8)
 
     def select(self, value):
@@ -341,8 +351,10 @@ class App:
         self.render()
 
     def toggle(self, vid, value):
+        """The checkbox already shows the change: only the count is redrawn, not the whole list."""
         (self.selected.add if value else self.selected.discard)(vid)
-        self.render()
+        self.count.value = self.count_line()
+        self.page.update(self.count)
 
     async def pick_folder(self, e):
         path = await self.picker.get_directory_path(initial_directory=self.settings["folder"])
@@ -470,7 +482,7 @@ class App:
             await self.wakelock.enable()
 
     async def stop_running(self):
-        if getattr(self, "service_on", False):
+        if self.service_on:
             self.service_on = False
             await self.keep_alive.stop()
         else:
@@ -540,15 +552,15 @@ class App:
         if kind in ("warning", "track_skipped"):  # to the console log (logcat on Android), for diagnosing
             print(f"songhaul {kind}: {e.get('message') or e.get('reason')}", flush=True)
         vid = e.get("id") or run["current"]
+        if kind in ("track_started", "track_skipped") and vid not in run["started"]:
+            run["started"].add(vid)  # a track counts once, however many times it's retried
+            run["n"] += 1
         if kind == "track_started":
             run["skipped"].pop(vid, None)  # a retry after a 403 clears the earlier failure
-            if vid not in run["started"]:
-                run["started"].add(vid)
-                run["n"] += 1
             run["current"] = vid
             self.status[vid], self.percent[vid] = "downloading", 0
             self.progress_text.value = self.t("progress", n=run["n"], total=run["total"], title=e["title"] or "")
-            if getattr(self, "service_on", False):
+            if self.service_on:
                 self.page.run_task(self.keep_alive.update, self.playlist_title(), self.progress_text.value)
         elif kind == "progress":
             self.percent[vid] = e["percent"] or 0
@@ -558,9 +570,6 @@ class App:
             run["done"] += 1
             self.status[vid] = "done"
         elif kind == "track_skipped":
-            if vid not in run["started"]:
-                run["started"].add(vid)
-                run["n"] += 1
             self.status[vid] = ("skipped", e["kind"], e["reason"])
             self.remember_error(e["reason"])
             run["skipped"][vid] = {"title": run["titles"].get(vid) or e.get("title") or vid or "?", "kind": e["kind"]}
@@ -570,19 +579,23 @@ class App:
         finished = run["done"] + len(run["skipped"])
         current = self.percent.get(run["current"], 0) / 100 if self.status.get(run["current"]) == "downloading" else 0
         self.progress_bar.value = min(1, (finished + current) / run["total"])
+        changed = [self.progress_bar, self.progress_text]
         if vid in self.rows:
-            self.rows[vid].content = self.status_icon(vid)
-        self.page.update()
+            ring = self.rows[vid].content
+            if kind == "progress" and isinstance(ring, ft.ProgressRing):
+                ring.value = self.percent[vid] / 100  # the same ring, moved on
+            else:
+                self.rows[vid].content = self.status_icon(vid)
+            changed.append(self.rows[vid])
+        if self.tab == 0:  # only the controls that changed: diffing a long list took tens of ms per redraw
+            self.page.update(*changed)
 
     # ---- History -------------------------------------------------------------------------------------------
 
     def history_view(self):
         if not self.history:
-            return ft.Container(ft.Column([
-                ft.Icon(ft.Icons.HISTORY, size=56, color=ft.Colors.PRIMARY),
-                ft.Text(self.t("history_empty"), color=ft.Colors.ON_SURFACE_VARIANT),
-            ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, tight=True), expand=True,
-                alignment=ft.Alignment.CENTER)
+            return centered(ft.Icon(ft.Icons.HISTORY, size=56, color=ft.Colors.PRIMARY),
+                            muted(self.t("history_empty")))
         return ft.ListView([self.history_card(h) for h in self.history], expand=True, spacing=12)
 
     def history_card(self, h):
@@ -590,8 +603,7 @@ class App:
         lines = [
             ft.Text(h["title"] or h["url"], theme_style=ft.TextThemeStyle.TITLE_MEDIUM, max_lines=1,
                     overflow=ft.TextOverflow.ELLIPSIS),
-            ft.Text(f"{when} · {h['format'].upper()} · {h['folder']}", color=ft.Colors.ON_SURFACE_VARIANT,
-                    max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+            muted(f"{when} · {h['format'].upper()} · {h['folder']}", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
             ft.Text(self.t("history_summary", done=h["done"], skipped=len(h["skipped"]))),
         ]
         lines += [ft.Text(f"• {s['title']}: {self.reason(s['kind'])}", size=12, color=ft.Colors.ERROR)
@@ -626,12 +638,16 @@ class App:
         def section(title, *controls):
             return ft.Column([ft.Text(title, theme_style=ft.TextThemeStyle.TITLE_MEDIUM), *controls], spacing=8)
 
+        def switch(key):
+            return ft.Switch(label=self.t(key), value=self.settings[key], disabled=self.downloading,
+                             on_change=lambda e: self.set_setting(key, e.control.value))
+
         browser = section(
             self.t("browser"),
             ft.Dropdown(value=self.settings["browser"], width=260, disabled=self.downloading,
                         options=[ft.DropdownOption(key=k, text=v) for k, v in browser_names.items()],
                         on_select=lambda e: self.set_setting("browser", e.control.value)),
-            ft.Text(self.t("browser_help"), color=ft.Colors.ON_SURFACE_VARIANT))
+            muted(self.t("browser_help")))
         cookies = section(
             self.t("cookies_file"),
             ft.Text(self.t("cookies_loaded", when=cookies_when) if cookies_when else self.t("cookies_none")),
@@ -641,21 +657,17 @@ class App:
                 ft.TextButton(self.t("cookies_remove"), on_click=self.remove_cookies, visible=bool(cookies_when),
                               disabled=self.downloading),
             ], wrap=True),
-            ft.Text(self.t("cookies_help"), color=ft.Colors.ON_SURFACE_VARIANT))
+            muted(self.t("cookies_help")))
         files = section(
             self.t("files"),
-            ft.Switch(label=self.t("covers"), value=self.settings["covers"], disabled=self.downloading,
-                      on_change=lambda e: self.set_setting("covers", e.control.value)),
-            ft.Switch(label=self.t("clean_titles"), value=self.settings["clean_titles"], disabled=self.downloading,
-                      on_change=lambda e: self.set_setting("clean_titles", e.control.value)),
-            ft.Switch(label=self.t("artist_names"), value=self.settings["artist_names"], disabled=self.downloading,
-                      on_change=lambda e: self.set_setting("artist_names", e.control.value)),
-            ft.Text(self.t("files_help"), color=ft.Colors.ON_SURFACE_VARIANT))
+            switch("covers"),
+            switch("clean_titles"),
+            switch("artist_names"),
+            muted(self.t("files_help")))
         soundcloud = section(
             "SoundCloud",
-            ft.Switch(label=self.t("allowed_only"), value=self.settings["allowed_only"], disabled=self.downloading,
-                      on_change=lambda e: self.set_setting("allowed_only", e.control.value)),
-            ft.Text(self.t("allowed_only_help"), color=ft.Colors.ON_SURFACE_VARIANT))
+            switch("allowed_only"),
+            muted(self.t("allowed_only_help")))
         return ft.ListView([
             files,
             *([] if self.mobile else [browser]),
@@ -676,7 +688,7 @@ class App:
                     ft.Text(self.t("about_versions", app=__version__, ytdlp=yt_dlp.version.__version__)),
                     ft.Text(self.t("about_ffmpeg", ffmpeg=ffmpeg), visible=not self.mobile),
                     ft.Text(self.t("about_js", js=js)),
-                    ft.Text(self.t("disclaimer"), color=ft.Colors.ON_SURFACE_VARIANT),
+                    muted(self.t("disclaimer")),
                     ft.FilledTonalButton(self.t("update_available", tag=self.update["tag"]) if self.update else "",
                                          icon=ft.Icons.SYSTEM_UPDATE, visible=bool(self.update),
                                          on_click=lambda e: self.open_url(self.update["url"])),
