@@ -131,7 +131,7 @@ stazioni no: il link dev'essere di una traccia o di un set.
 
 | | |
 |---|---|
-| <img src="docs/screenshots/it/download.png" alt="Schermata Scarica: il link della playlist, un brano con la spunta verde, formato MP3 a 192 kbps e la cartella di destinazione" width="420"> | <img src="docs/screenshots/it/history.png" alt="Schermata Cronologia: una playlist con data, formato, cartella e i pulsanti Apri cartella, Ricarica e Sincronizza" width="420"> |
+| <img src="docs/screenshots/it/download.png" alt="Schermata Scarica durante un download: il disco della playlist dentro l'anello di avanzamento, quattro brani con la spunta, uno saltato, il sesto in corso, formato MP3 a 192 kbps e la cartella di destinazione" width="420"> | <img src="docs/screenshots/it/history.png" alt="Schermata Cronologia: tre download con data, formato, cartella, un brano saltato e i pulsanti Apri cartella, Ricarica e Sincronizza" width="420"> |
 | *Scarica: i brani, cosa è fatto e dove finisce* | *Cronologia: ogni download, con cosa è stato saltato e perché* |
 | <img src="docs/screenshots/it/settings.png" alt="Schermata Impostazioni: opzioni dei file, cookie del browser, cookies.txt, solo i download consentiti su SoundCloud, lingua, tema, versioni in uso e la nota di non affiliazione" width="420"> | |
 | *Impostazioni: cookie, lingua, tema, e cosa l'app ha trovato sul computer* | |
@@ -303,14 +303,16 @@ result = core.download("https://music.youtube.com/playlist?list=...", "downloads
 | `songhaul/sources/` | Un file per piattaforma: quali link sono suoi, la loro forma normale, i suoi errori |
 | `songhaul/cli.py` | Opzioni da riga di comando e messaggi in italiano |
 | `songhaul/gui.py` | App desktop: le tre schermate, i thread in background, i file di impostazioni e cronologia |
+| `songhaul/theme.py` | L'aspetto in un solo posto: colori dei due temi, font, misure, movimento; i test controllano il contrasto |
 | `songhaul/update.py` | Chiede a GitHub l'ultima release, per l'avviso di aggiornamento |
 | `songhaul/mp4.py` | Ripara gli M4A di SoundCloud dove non c'è FFmpeg |
 | `songhaul/paths.py` | Nome dell'app, cartelle dei dati e della musica, e copia di ciò che le versioni prima della 0.6.0 hanno lasciato sul disco |
 | `songhaul/i18n.py` | Testi dell'app in italiano e inglese; i test controllano che abbiano le stesse chiavi |
 | `main.py` | Avvia l'app desktop |
+| `assets/fonts/` | Bricolage Grotesque e Figtree, pesi statici ricavati dai font variabili, con la loro SIL Open Font License |
 | `pyproject.toml` | Nome, versione e dipendenze dell'app per `flet build` |
 | `downloader.py` | Wrapper di due righe, così `python downloader.py` continua a funzionare |
-| `tests/` | Test su link, opzioni e tag (`python -m unittest`) |
+| `tests/` | Test su link, opzioni, tag, logica dell'app e contrasto del tema (`python -m unittest`; quelli dell'app si saltano senza Flet) |
 | `requirements.txt` | `yt-dlp[default]`, che porta con sé `yt-dlp-ejs` (il risolutore della verifica JavaScript) e `mutagen` (tag) |
 | `android/qjs/build_wheels.py` | Compila QuickJS-ng per Android con l'NDK e lo impacchetta nei wheel `ytmpd-qjs` |
 | `.github/workflows/yt-dlp-update.yml` | Ogni settimana: un nuovo yt-dlp diventa una nuova release di correzione; `.github/scripts/bump_ytdlp.py` aggiorna i file |
