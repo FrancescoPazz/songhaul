@@ -161,7 +161,26 @@ class Loading(GuiCase):
         self.page.run_thread.assert_called_with(self.app.load_worker, "https://www.youtube.com/watch?v=x")
 
 
+def texts(control):
+    """Every text shown in a control tree."""
+    if isinstance(control, (list, tuple)):
+        return [t for c in control for t in texts(c)]
+    if not isinstance(control, gui.ft.BaseControl):
+        return []
+    found = [control.value] if isinstance(control, gui.ft.Text) else []
+    for name in ("content", "controls", "actions", "title"):
+        found += texts(getattr(control, name, None))
+    return found
+
+
 class Selecting(GuiCase):
+    def test_count_follows_the_checkboxes(self):
+        self.load()
+        self.app.toggle("a", False)
+        self.assertIn(self.app.t("tracks_count", n=4, selected=2), texts(self.page.controls))
+        self.app.toggle("a", True)
+        self.assertIn(self.app.t("tracks_count", n=4, selected=3), texts(self.page.controls))
+
     def test_all_none_and_toggle(self):
         self.load()
         self.app.status["d"] = "already"
@@ -271,7 +290,8 @@ class Downloading(GuiCase):
         out = str(Path(self.music.name) / "Mix")
         self.assertEqual(self.kwargs["out"], out)
         self.assertEqual(self.kwargs["archive"], str(Path(out) / ".ytmpd-archive.txt"))
-        self.assertEqual((self.kwargs["covers"], self.kwargs["clean_titles"], self.kwargs["temp_dir"]), (True, False, None))
+        self.assertEqual((self.kwargs["covers"], self.kwargs["clean_titles"], self.kwargs["temp_dir"]),
+                         (True, False, None))
         entry = {"url": PLAYLIST["url"], "title": "Mix", "folder": out, "when": "2026-12-12T10:30", "format": "mp3",
                  "done": 1, "skipped": [{"title": "Song c", "kind": "private"}]}
         self.assertEqual(self.app.history, [entry])
