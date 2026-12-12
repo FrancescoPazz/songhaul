@@ -132,7 +132,7 @@ don't: the link has to be a track or a set.
 
 | | |
 |---|---|
-| <img src="docs/screenshots/en/download.png" alt="Download screen: the playlist link, one track with a green check mark, format MP3 at 192 kbps and the destination folder" width="420"> | <img src="docs/screenshots/en/history.png" alt="History screen: one playlist with date, format, folder and the buttons Open folder, Load again and Sync" width="420"> |
+| <img src="docs/screenshots/en/download.png" alt="Download screen during a download: the playlist's record inside the progress ring, four tracks with a check mark, one skipped, the sixth in progress, format MP3 at 192 kbps and the destination folder" width="420"> | <img src="docs/screenshots/en/history.png" alt="History screen: three downloads with date, format, folder, a skipped track and the buttons Open folder, Load again and Sync" width="420"> |
 | *Download: the tracks, what's done and where it goes* | *History: every download, with what was skipped and why* |
 | <img src="docs/screenshots/en/settings.png" alt="Settings screen: file options, browser cookies, cookies.txt, only the downloads SoundCloud uploaders allow, language, theme, versions in use and the not-affiliated note" width="420"> | |
 | *Settings: cookies, language, theme, and what the app found on the computer* | |
@@ -303,14 +303,16 @@ in a few seconds, without downloading.
 | `songhaul/sources/` | One file per platform: which links are its own, their normal form, its errors |
 | `songhaul/cli.py` | Command-line options and the Italian messages |
 | `songhaul/gui.py` | Desktop app: the three screens, background threads, settings and history files |
+| `songhaul/theme.py` | The look in one place: colours for both themes, fonts, sizes, motion; the tests check the contrast |
 | `songhaul/update.py` | Asks GitHub for the latest release, for the update notice |
 | `songhaul/mp4.py` | Repairs SoundCloud's M4A files where there's no FFmpeg |
 | `songhaul/paths.py` | App name, data and music folders, and the copy of what versions before 0.6.0 left on disk |
 | `songhaul/i18n.py` | Italian and English text of the app; tests check both have the same keys |
 | `main.py` | Starts the desktop app |
+| `assets/fonts/` | Bricolage Grotesque and Figtree, static weights cut from the variable fonts, with their SIL Open Font License |
 | `pyproject.toml` | App name, version and dependencies for `flet build` |
 | `downloader.py` | Two-line wrapper, so `python downloader.py` keeps working |
-| `tests/` | Tests for links, options and tags (`python -m unittest`) |
+| `tests/` | Tests for links, options, tags, the app's logic and the theme's contrast (`python -m unittest`; the app's are skipped without Flet) |
 | `requirements.txt` | `yt-dlp[default]`, which brings `yt-dlp-ejs` (the JavaScript challenge solver) and `mutagen` (tags) |
 | `android/qjs/build_wheels.py` | Builds QuickJS-ng for Android with the NDK and wraps it in the `ytmpd-qjs` wheels |
 | `.github/workflows/yt-dlp-update.yml` | Weekly: a new yt-dlp means a new patch release; `.github/scripts/bump_ytdlp.py` updates the files |

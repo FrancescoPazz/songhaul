@@ -1,5 +1,30 @@
 # Devlog
 
+## 2026-12-12 — A new look, and fewer redraws
+
+- New look, "Groove": the icon's plum is the ground. While a download runs, a record turns inside a ring that fills up
+  with the playlist's progress. Bricolage Grotesque for titles and numbers, Figtree for text, both under the SIL Open Font
+  License. The static weights were cut from the variable fonts with fontTools, because Flet's `TextStyle` can't set a
+  font axis.
+- Colours, fonts, sizes and motion live in `songhaul/theme.py`. `tests/test_theme.py` checks every text and background
+  pair against WCAG AA, in both themes, and doesn't need Flet.
+- The theme's text styles need a colour: without one, Flet drew the text black in dark mode.
+- The label on the record takes its colour from the playlist's title (crc32), so a playlist keeps the same colour in
+  History. The record doesn't turn when the system asks for less motion
+  (`SemanticsService.get_accessibility_features()`).
+- On a phone, the link field's label wrapped inside the field. It now stays on one line, and on phones the field drops its
+  link icon.
+- Before the code was touched, `tests/test_gui.py` pinned down the app's logic with a fake page: loading, selection,
+  download events, history and the JSON files. These 24 tests are skipped where Flet isn't installed, as in CI.
+- Each progress event redrew the whole page, so Flet diffed every track row: 7.5 ms with 50 tracks and 63 ms with 500,
+  five times a second. Now only the ring, the bar and that track's status are sent: 0.2 ms at either size.
+- A checkbox click redrew the list too: 39 ms and 27 KB with 50 tracks, 351 ms and 254 KB with 500. Now it takes
+  0.05 ms and sends 27 bytes.
+- These timings come from a real Flet session with its msgpack encoding, without a client.
+- Checked in web mode with Playwright: every screen in both themes and both languages, at desktop and phone width. The
+  desktop screenshots in `docs/` come from there. The Android ones are still the old look, taken on a phone.
+- Not checked: `flet build`, a real phone.
+
 ## 2026-11-26 — The platforms' terms
 
 - Read YouTube's Terms of Service (30 May 2023), the Paid Service Terms, SoundCloud's Terms of Use (the newest readable,
