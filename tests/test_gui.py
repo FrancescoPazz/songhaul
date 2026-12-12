@@ -3,6 +3,7 @@
 Flet isn't installed by the test job on GitHub (requirements.txt only), so there these tests are skipped.
 """
 
+import asyncio
 import importlib.util
 import json
 import os
@@ -317,6 +318,31 @@ class Downloading(GuiCase):
             self.app.download_worker(None, "m4a")
         self.assertEqual(len(self.app.history), gui.HISTORY_LIMIT)
         self.assertEqual((self.app.history[0]["format"], self.app.history[-1]), ("m4a", {"n": gui.HISTORY_LIMIT - 2}))
+
+    def spin(self, less_motion=False, steps=3):
+        """Runs the record's loop for a few turns, then ends the download; returns the angle it reached."""
+        features = mock.AsyncMock(return_value=mock.Mock(disable_animations=less_motion))
+        self.app.semantics = mock.Mock(get_accessibility_features=features)
+
+        async def run():
+            task = asyncio.ensure_future(self.app.spin())
+            for _ in range(steps):
+                await asyncio.sleep(0)
+            self.app.cancel = None
+            await asyncio.wait_for(task, 1)
+
+        with mock.patch.dict(gui.theme.MOTION, spin_ms=0):
+            asyncio.run(run())
+        return self.app.angle
+
+    def test_record_turns_while_its_download_runs(self):
+        self.begin({"a"})
+        self.assertGreater(self.spin(), 0)  # and the loop ended with the download
+        self.page.update.assert_called_with(self.app.disc)
+
+    def test_record_stays_still_with_less_motion(self):
+        self.begin({"a"})
+        self.assertEqual(self.spin(less_motion=True), 0)
 
 
 class Mobile(GuiCase):
